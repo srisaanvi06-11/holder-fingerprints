@@ -110,6 +110,26 @@ class _BaseForest(BaseEstimator):
 class RandomForestClassifier(ClassifierMixin, _BaseForest):
     """Random forest classifier: average of tree class-probability vectors.
 
+    Parameters
+    ----------
+    n_estimators : int, default=100
+        Number of trees.
+    max_depth : int or None, default=None
+        Maximum depth of each tree.
+    min_samples_leaf : int, default=1
+        Minimum rows per leaf.
+    max_features : int, float, {"sqrt", "log2"} or None
+        Features considered at each split (default ``"sqrt"`` for
+        classification, ``1.0`` for regression).
+    bootstrap : bool, default=True
+        Resample rows with replacement for each tree (otherwise subsample).
+    max_samples : float or None, default=None
+        Fraction of rows drawn per tree (``None`` = all rows).
+    max_bins : int, default=64
+        Candidate thresholds per feature, shared by all trees.
+    random_state : int or None, default=None
+        Seed for bootstrap draws and feature subsampling.
+
     Attributes
     ----------
     classes_, estimators_, feature_importances_, in_bag_
@@ -158,6 +178,36 @@ class RandomForestRegressor(RegressorMixin, _BaseForest):
 
     The default ``max_features=1.0`` (all features) follows the common
     regression default; lower it to decorrelate trees further.
+
+    Parameters
+    ----------
+    n_estimators : int, default=100
+        Number of trees.
+    max_depth : int or None, default=None
+        Maximum depth of each tree.
+    min_samples_leaf : int, default=1
+        Minimum rows per leaf.
+    max_features : int, float, {"sqrt", "log2"} or None
+        Features considered at each split (default ``"sqrt"`` for
+        classification, ``1.0`` for regression).
+    bootstrap : bool, default=True
+        Resample rows with replacement for each tree (otherwise subsample).
+    max_samples : float or None, default=None
+        Fraction of rows drawn per tree (``None`` = all rows).
+    max_bins : int, default=64
+        Candidate thresholds per feature, shared by all trees.
+    random_state : int or None, default=None
+        Seed for bootstrap draws and feature subsampling.
+
+    Attributes
+    ----------
+    estimators_ : list of DecisionTreeRegressor
+    feature_importances_ : ndarray of shape (n_features,)
+    in_bag_ : ndarray of shape (n_estimators, n_samples)
+        Which rows each tree was trained on.
+    oob_prediction_ : ndarray of shape (n_samples,)
+        Out-of-bag predictions (NaN for rows never out of bag).
+    n_features_in_ : int
     """
 
     _tree_class = DecisionTreeRegressor

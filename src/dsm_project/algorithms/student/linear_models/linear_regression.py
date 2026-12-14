@@ -42,9 +42,13 @@ class LinearRegression(RegressorMixin, BaseEstimator):
         Whether to estimate :math:`b`.
     solver
         ``"exact"`` (default) or ``"gradient"``.
-    learning_rate, max_iter, tol
-        Gradient-descent step size, iteration cap, and gradient-norm stopping
-        tolerance (used only when ``solver="gradient"``).
+    learning_rate
+        Gradient-descent step size (``solver="gradient"`` only).
+    max_iter
+        Maximum gradient-descent iterations (``solver="gradient"`` only).
+    tol
+        Stop when the gradient norm falls below this value
+        (``solver="gradient"`` only).
 
     Attributes
     ----------

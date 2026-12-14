@@ -580,3 +580,24 @@ def test_unsupervised_contract(make: Callable[[], Any]) -> None:
         method(X[:, :2])
     with pytest.raises(ValueError):
         make().fit(np.full((4, 3), np.inf))
+
+
+# ---------------------------------------------------------------------------
+# 3. Documentation contract
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "name", [n for n in st.__all__ if n != "NotFittedError"], ids=lambda n: n
+)
+def test_public_estimators_document_every_parameter(name: str) -> None:
+    import inspect
+    import re
+
+    estimator = getattr(st, name)
+    doc = inspect.getdoc(estimator) or ""
+    assert "Parameters\n----------" in doc, f"{name} lacks a Parameters section"
+    parameters = doc.split("Parameters\n----------", 1)[1]
+    for parameter in inspect.signature(estimator).parameters:
+        assert re.search(rf"^{parameter}\b", parameters, re.M), (name, parameter)
+    assert "Attributes\n----------" in doc, f"{name} lacks an Attributes section"

@@ -151,18 +151,49 @@ class GradientBoostingRegressor(RegressorMixin, _BaseBoosting):
     For :math:`\ell = \tfrac12(y - F)^2` the pseudo-residual is
     :math:`y - F`, :math:`F_0 = \bar y`, and the optimal leaf value is the
     leaf's mean residual (exactly what a regression tree already predicts).
+
+    Parameters
+    ----------
+    n_estimators : int, default=100
+        Number of boosting stages :math:`M`.
+    learning_rate : float, default=0.1
+        Shrinkage :math:`\nu \in (0, 1]` applied to every stage.
+    max_depth : int, default=3
+        Depth of each regression tree.
+    min_samples_leaf : int, default=1
+        Minimum rows per leaf.
+    subsample : float, default=1.0
+        Fraction of rows drawn (without replacement) per stage.
+    max_bins : int, default=64
+        Candidate thresholds per feature.
+    random_state : int or None, default=None
+        Seed for row subsampling.
+
+    Attributes
+    ----------
+    init_ : float
+        Initial constant :math:`F_0`.
+    estimators_ : list of DecisionTreeRegressor
+        Fitted stage trees.
+    train_loss_ : ndarray of shape (n_estimators + 1,)
+        Training loss after each stage.
+    n_features_in_ : int
     """
 
     def _initial(self, targets: NDArray[np.float64]) -> float:
         return float(targets.mean())
 
-    def _negative_gradient(self, targets, raw):  # noqa: ANN001, ANN202
+    def _negative_gradient(
+        self, targets: NDArray[np.float64], raw: NDArray[np.float64]
+    ) -> NDArray[np.float64]:
         return targets - raw
 
-    def _leaf_value(self, residual, raw):  # noqa: ANN001, ANN202
+    def _leaf_value(
+        self, residual: NDArray[np.float64], raw: NDArray[np.float64]
+    ) -> float:
         return float(residual.mean())
 
-    def _loss(self, targets, raw):  # noqa: ANN001, ANN202
+    def _loss(self, targets: NDArray[np.float64], raw: NDArray[np.float64]) -> float:
         return float(0.5 * np.mean((targets - raw) ** 2))
 
     def fit(self, X: ArrayLike, y: ArrayLike) -> Self:
@@ -184,21 +215,53 @@ class GradientBoostingClassifier(ClassifierMixin, _BaseBoosting):
     With :math:`p = \sigma(F)`, the pseudo-residual is :math:`y - p`,
     :math:`F_0 = \log(\bar y/(1-\bar y))`, and each leaf takes the one-step
     Newton value :math:`\gamma = \sum r_i / \sum p_i(1-p_i)`.
+
+    Parameters
+    ----------
+    n_estimators : int, default=100
+        Number of boosting stages :math:`M`.
+    learning_rate : float, default=0.1
+        Shrinkage :math:`\nu \in (0, 1]` applied to every stage.
+    max_depth : int, default=3
+        Depth of each regression tree.
+    min_samples_leaf : int, default=1
+        Minimum rows per leaf.
+    subsample : float, default=1.0
+        Fraction of rows drawn (without replacement) per stage.
+    max_bins : int, default=64
+        Candidate thresholds per feature.
+    random_state : int or None, default=None
+        Seed for row subsampling.
+
+    Attributes
+    ----------
+    classes_ : ndarray of shape (2,)
+    init_ : float
+        Initial log-odds :math:`F_0`.
+    estimators_ : list of DecisionTreeRegressor
+        Fitted stage trees.
+    train_loss_ : ndarray of shape (n_estimators + 1,)
+        Training log loss after each stage.
+    n_features_in_ : int
     """
 
     def _initial(self, targets: NDArray[np.float64]) -> float:
         rate = np.clip(targets.mean(), 1e-12, 1 - 1e-12)
         return float(np.log(rate / (1 - rate)))
 
-    def _negative_gradient(self, targets, raw):  # noqa: ANN001, ANN202
+    def _negative_gradient(
+        self, targets: NDArray[np.float64], raw: NDArray[np.float64]
+    ) -> NDArray[np.float64]:
         return targets - sigmoid(raw)
 
-    def _leaf_value(self, residual, raw):  # noqa: ANN001, ANN202
+    def _leaf_value(
+        self, residual: NDArray[np.float64], raw: NDArray[np.float64]
+    ) -> float:
         p = sigmoid(raw)
         denominator = float((p * (1 - p)).sum())
         return float(residual.sum() / denominator) if denominator > 1e-12 else 0.0
 
-    def _loss(self, targets, raw):  # noqa: ANN001, ANN202
+    def _loss(self, targets: NDArray[np.float64], raw: NDArray[np.float64]) -> float:
         return float(np.mean(np.logaddexp(0.0, raw) - targets * raw))
 
     def fit(self, X: ArrayLike, y: ArrayLike) -> Self:
