@@ -9,7 +9,12 @@ from nbclient import NotebookClient
 PROJECT_ROOT = Path(__file__).parents[1]
 REFERENCE_NOTEBOOKS = sorted((PROJECT_ROOT / "examples").glob("**/*.ipynb"))
 GUIDED_TEMPLATE = PROJECT_ROOT / "notebooks/00-guided-case-study-template.ipynb"
-NOTEBOOKS = [*REFERENCE_NOTEBOOKS, GUIDED_TEMPLATE]
+PROJECT_NOTEBOOKS = sorted(
+    path
+    for path in (PROJECT_ROOT / "notebooks").glob("*.ipynb")
+    if path != GUIDED_TEMPLATE
+)
+NOTEBOOKS = [*REFERENCE_NOTEBOOKS, GUIDED_TEMPLATE, *PROJECT_NOTEBOOKS]
 
 
 @pytest.mark.parametrize("notebook_path", NOTEBOOKS, ids=lambda path: path.name)
@@ -82,3 +87,46 @@ def test_notebook_executes_from_a_clean_kernel(notebook_path: Path) -> None:
     )
 
     client.execute()
+
+
+PROJECT_SECTIONS = (
+    "Investigation contract",
+    "Assumptions",
+    "Conclusion",
+)
+
+
+@pytest.mark.parametrize("notebook_path", PROJECT_NOTEBOOKS, ids=lambda path: path.name)
+def test_project_notebook_tells_complete_story(notebook_path: Path) -> None:
+    notebook = nbformat.read(notebook_path, as_version=4)
+    markdown = "\n".join(
+        cell.source for cell in notebook.cells if cell.cell_type == "markdown"
+    )
+    code = "\n".join(cell.source for cell in notebook.cells if cell.cell_type == "code")
+    for section in PROJECT_SECTIONS:
+        assert section in markdown, section
+    assert "**Question.**" in markdown
+    assert "dsm_project.algorithms.student" in code  # imports package code
+    assert "sklearn.ensemble" not in code  # no library models as answers
+
+
+def test_every_required_algorithm_appears_in_a_project_notebook() -> None:
+    code = "\n".join(
+        cell.source
+        for path in PROJECT_NOTEBOOKS
+        for cell in nbformat.read(path, as_version=4).cells
+        if cell.cell_type == "code"
+    )
+    for name in (
+        "LinearRegression",
+        "LogisticRegression",
+        "MLPClassifier",
+        "KNNClassifier",
+        "DecisionTreeClassifier",
+        "RandomForestClassifier",
+        "GradientBoostingClassifier",
+        "PCA",
+        "KMeans",
+        "DBSCAN",
+    ):
+        assert f"{name}(" in code, name
