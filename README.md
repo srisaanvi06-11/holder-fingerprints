@@ -35,6 +35,7 @@ uv run python scripts/setup_project.py  # registers the "DSM Project" notebook k
 
 ```bash
 uv run ruff check src tests scripts                 # lint
+uv run ruff format --check src tests scripts        # formatting
 uv run pytest -q                                    # ~185 tests incl. executing every notebook (~3 min)
 uv run pytest -q tests/test_student_algorithms.py   # algorithm tests only (~5 s)
 ```
@@ -98,7 +99,7 @@ fingerprints = PCA(n_components=10).fit_transform(portfolio_weights)
 | `tests/test_bootstrap.py` | Cluster bootstrap reproducibility and correctness |
 | `tests/test_notebooks.py` | Every notebook executes from a clean kernel; story structure; every required algorithm is mapped |
 
-GitHub Actions ([`quality.yml`](.github/workflows/quality.yml)) runs on every push and pull request: a clean `uv sync --locked` install, kernel setup, Ruff, a package build, the full test suite (including notebook execution), and an end-to-end smoke test.
+GitHub Actions ([`quality.yml`](.github/workflows/quality.yml)) runs on every push and pull request: a clean `uv sync --locked` install, kernel setup, Ruff lint and format checks, a package build, the full test suite (including notebook execution), and an end-to-end smoke test.
 
 ## Data
 
