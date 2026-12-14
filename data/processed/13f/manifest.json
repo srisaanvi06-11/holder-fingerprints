@@ -1,0 +1,103 @@
+{
+  "built_at_utc": "2026-12-14T19:21:19+00:00",
+  "listing_url": "https://www.sec.gov/data-research/sec-markets-data/form-13f-data-sets",
+  "license": "U.S. government work, public domain",
+  "parameters": {
+    "quarters": 8,
+    "n_stocks": 800,
+    "n_funds": 1000,
+    "seed": 438,
+    "universe_reference_quarter": "2024Q4",
+    "fund_sample_reference_quarter": "2024Q4",
+    "filing_deadline_days": 45
+  },
+  "sources": [
+    {
+      "url": "https://www.sec.gov/files/structureddata/data/form-13f-data-sets/01dec2024-28feb2025_form13f.zip",
+      "file": "01dec2024-28feb2025_form13f.zip",
+      "window_start": "2024-12-01",
+      "quarter": "2024Q4",
+      "bytes": 86543810,
+      "sha256": "11c6a1461051983f63839a655d4c9e4473a2ce963783f9d482af36e9b85551ea",
+      "filers": 7398,
+      "positions": 1752422
+    },
+    {
+      "url": "https://www.sec.gov/files/structureddata/data/form-13f-data-sets/01mar2025-31may2025_form13f.zip",
+      "file": "01mar2025-31may2025_form13f.zip",
+      "window_start": "2025-03-01",
+      "quarter": "2025Q1",
+      "bytes": 88273029,
+      "sha256": "9dc2a285fb489b4d815be009f8cb94e0ff5fd12323bf976712a7e76c89e82e1d",
+      "filers": 7491,
+      "positions": 1771714
+    },
+    {
+      "url": "https://www.sec.gov/files/structureddata/data/form-13f-data-sets/01jun2025-31aug2025_form13f.zip",
+      "file": "01jun2025-31aug2025_form13f.zip",
+      "window_start": "2025-06-01",
+      "quarter": "2025Q2",
+      "bytes": 86295095,
+      "sha256": "9468ae5e90278e847d5035f5efe4294b104a2a25f35169f532b83cea6de19365",
+      "filers": 7490,
+      "positions": 1805804
+    },
+    {
+      "url": "https://www.sec.gov/files/structureddata/data/form-13f-data-sets/01sep2025-30nov2025_form13f.zip",
+      "file": "01sep2025-30nov2025_form13f.zip",
+      "window_start": "2025-09-01",
+      "quarter": "2025Q3",
+      "bytes": 85618099,
+      "sha256": "7753ae28988c076baeb30a94656622ff0b3c5f55c90078d9d69fc14ba3d3b682",
+      "filers": 7458,
+      "positions": 1837642
+    },
+    {
+      "url": "https://www.sec.gov/files/structureddata/data/form-13f-data-sets/01dec2025-28feb2026_form13f.zip",
+      "file": "01dec2025-28feb2026_form13f.zip",
+      "window_start": "2025-12-01",
+      "quarter": "2025Q4",
+      "bytes": 90264650,
+      "sha256": "ff340fc5dc0bc60539b03c3a97fffa3fe4ab0d728d6507a4aadabb4a888fbe01",
+      "filers": 6514,
+      "positions": 1627048
+    },
+    {
+      "url": "https://www.sec.gov/files/structureddata/data/form-13f-data-sets/01mar2026-31may2026_form13f.zip",
+      "file": "01mar2026-31may2026_form13f.zip",
+      "window_start": "2026-03-01",
+      "quarter": "2026Q1",
+      "bytes": 99411274,
+      "sha256": "05f4da8f526cd471a387af45661a8cb3bbfaf345d3ec9c2cefd31349aa257e63",
+      "filers": 8178,
+      "positions": 2025055
+    },
+    {
+      "url": "https://www.sec.gov/files/datastandardsinnovation/data/form-13f-data-sets/01jun2026-31aug2026_form13f.zip",
+      "file": "01jun2026-31aug2026_form13f.zip",
+      "window_start": "2026-06-01",
+      "quarter": "2026Q2",
+      "bytes": 100719015,
+      "sha256": "4db97d5652e262de51617971104e06313211de4d092e6bcb5d7bf34ee7efe054",
+      "filers": 8289,
+      "positions": 2139759
+    },
+    {
+      "url": "https://www.sec.gov/files/datastandardsinnovation/data/form-13f-data-sets/01sep2026-30nov2026_form13f.zip",
+      "file": "01sep2026-30nov2026_form13f.zip",
+      "window_start": "2026-09-01",
+      "quarter": "2026Q3",
+      "bytes": 109149889,
+      "sha256": "868ed5ea0a7d18a0077ed0402e3d4ec33ed46a022b1bfa19dad7e6931adbcffc",
+      "filers": 6793,
+      "positions": 1827324
+    }
+  ],
+  "rows": {
+    "positions": 1042455,
+    "stock_quarters": 6389,
+    "fund_quarters": 7213,
+    "funds": 1000,
+    "securities": 800
+  }
+}
