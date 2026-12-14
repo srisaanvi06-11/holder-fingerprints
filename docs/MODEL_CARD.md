@@ -1,30 +1,57 @@
-# Model card
+# Model card: position-exit risk model
 
 ## Model identity
 
-- Artifact version:
-- Source revision:
-- Training-data identity:
-- Configuration identity:
-- Course package version:
+- Model: `dsm_project.algorithms.student.RandomForestClassifier`
+  (150 trees, `max_depth=10`, `min_samples_leaf=20`, `max_features="sqrt"`,
+  `random_state=438`), fitted in `notebooks/02-position-exit-classification.ipynb`
+- Training-data identity: `data/processed/13f` built from the SEC archives listed
+  with SHA-256 digests in `data/processed/13f/manifest.json`
+- Features: `dsm_project.data.thirteenf.EXIT_FEATURES` (12 features),
+  standardized with training-sample statistics
+- Status: validated in a notebook and promoted as a ranked watch list; not yet
+  served through the API (see ADR 0002)
 
 ## Intended use
 
-State the supported user, population, outcome or structure, prediction horizon,
-and prohibited uses.
+- **Users:** investor-relations, shareholder-advisory, and equity-analysis teams.
+- **Output:** probability that a 13F filer fully exits a long position in one of
+  the 800 universe securities by the next quarter end.
+- **Horizon:** one quarter, refreshed after each 45-day 13F deadline.
+- **Prohibited uses:** automated trading or front-running of named managers;
+  presenting a score as knowledge of a manager's intentions; decisions about
+  individual managers without human review.
 
 ## Training and selection
 
-Record preprocessing, candidate families, baselines, split boundaries,
-selection metric, uncertainty procedure, and final-test opening date.
+- Train: 30,000 positions sampled from 2025Q1–2025Q4; validation: 15,000 from
+  2026Q1; sealed test: 30,000 from 2026Q2 (opened once on 14 December 2026).
+- Candidates: logistic regression, KNN, CART, random forest, gradient boosting,
+  MLP (all from scratch). Baselines: base rate; fund-past-turnover rule.
+- Selection: highest validation average precision; promote only if the test
+  average precision beats the turnover rule with a fund-level 90% bootstrap
+  interval excluding the rule's value.
 
-## Evaluation
+## Evaluation (test quarter 2026Q2)
 
-Report probability, ranking, decision, regression, clustering, reconstruction,
-or stability evidence as appropriate. Include sample sizes and important
-condition or subgroup slices.
+| Measure | Value |
+| --- | --- |
+| Average precision | 0.295 (90% fund-bootstrap interval 0.255–0.340) |
+| ROC AUC | 0.82 |
+| Base rate (uninformed AP) | 0.076 |
+| Turnover-rule AP | 0.134 |
+| Top-10% flag | precision ≈ 0.34, recall ≈ 0.44 |
+| AP by fund size | small 0.31, mid 0.33, large 0.23 |
+| AP, new vs. established positions | 0.42 vs. 0.19 |
+
+Calibration by decile tracks observed exit rates closely (notebook 02,
+section 8).
 
 ## Limitations and monitoring
 
-Describe failure modes, unsupported inputs, drift risks, delayed outcomes,
-monitoring signals, alert thresholds, and rollback behavior.
+- Weakest for large funds and established positions.
+- Cannot see causes outside holdings (redemptions, mandate or staff changes).
+- Trained on 2025 behavior; regime shifts in turnover would degrade it.
+  Monitor quarterly: test-quarter average precision against the turnover
+  rule, and drift in the `fund_turnover_prev` distribution.
+- Data are up to 45 days stale when scored.
