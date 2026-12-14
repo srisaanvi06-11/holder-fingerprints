@@ -287,6 +287,22 @@ def _gini_from_counts(counts: NDArray[np.float64]) -> NDArray[np.float64]:
 class DecisionTreeClassifier(ClassifierMixin, _BaseTree):
     """CART classifier using Gini impurity.
 
+    Parameters
+    ----------
+    max_depth : int or None, default=None
+        Maximum depth; ``None`` grows until other stopping rules apply.
+    min_samples_split : int, default=2
+        Minimum rows a node needs to be considered for splitting.
+    min_samples_leaf : int, default=1
+        Minimum rows each child must keep after a split.
+    max_features : int, float, {"sqrt", "log2"} or None, default=None
+        Number of features examined at each split (``None`` = all).
+    max_bins : int, default=255
+        Maximum candidate thresholds per feature (split search is exact when a
+        feature has at most this many distinct values).
+    random_state : int or None, default=None
+        Seed for feature subsampling.
+
     Attributes
     ----------
     classes_ : ndarray
@@ -351,6 +367,29 @@ class DecisionTreeRegressor(RegressorMixin, _BaseTree):
     """CART regressor using squared error (variance reduction).
 
     Leaf predictions are the mean training target of the leaf.
+
+    Parameters
+    ----------
+    max_depth : int or None, default=None
+        Maximum depth; ``None`` grows until other stopping rules apply.
+    min_samples_split : int, default=2
+        Minimum rows a node needs to be considered for splitting.
+    min_samples_leaf : int, default=1
+        Minimum rows each child must keep after a split.
+    max_features : int, float, {"sqrt", "log2"} or None, default=None
+        Number of features examined at each split (``None`` = all).
+    max_bins : int, default=255
+        Maximum candidate thresholds per feature (split search is exact when a
+        feature has at most this many distinct values).
+    random_state : int or None, default=None
+        Seed for feature subsampling.
+
+    Attributes
+    ----------
+    value_ : ndarray of shape (n_nodes, 1)
+        Mean training target of the rows reaching each node.
+    feature_, threshold_, children_left_, children_right_, n_node_samples_,
+    impurity_, feature_importances_, n_features_in_
     """
 
     def _node_value(self, targets: NDArray) -> NDArray[np.float64]:

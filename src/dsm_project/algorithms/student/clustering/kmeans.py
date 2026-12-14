@@ -45,6 +45,21 @@ class KMeans(ClusterMixin, BaseEstimator):
     the nearest existing center, and the best of ``n_init`` runs is kept. An
     empty cluster is re-seeded at the row farthest from its center.
 
+    Parameters
+    ----------
+    n_clusters : int, default=8
+        Number of clusters :math:`k`.
+    init : {"k-means++", "random"}, default="k-means++"
+        Seeding strategy.
+    n_init : int, default=10
+        Independent restarts; the lowest-inertia run is kept.
+    max_iter : int, default=300
+        Maximum Lloyd iterations per restart.
+    tol : float, default=1e-6
+        Stop when the squared center shift falls below this value.
+    random_state : int or None, default=None
+        Seed for initialization.
+
     Attributes
     ----------
     cluster_centers_, labels_, inertia_, n_iter_, n_features_in_

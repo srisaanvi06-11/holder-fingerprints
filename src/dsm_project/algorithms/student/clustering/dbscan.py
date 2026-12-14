@@ -33,6 +33,17 @@ class DBSCAN(ClusterMixin, BaseEstimator):
     deterministic. A border point within reach of two clusters joins the
     first one discovered.
 
+    Parameters
+    ----------
+    eps : float, default=0.5
+        Neighborhood radius :math:`\varepsilon`.
+    min_samples : int, default=5
+        Neighbors (including the point itself) required for a core point.
+    metric : {"euclidean", "manhattan"}, default="euclidean"
+        Distance function.
+    chunk_size : int, default=2048
+        Rows processed per block when computing neighborhoods.
+
     Attributes
     ----------
     labels_ : ndarray of shape (n_samples,)

@@ -124,6 +124,17 @@ class KNNClassifier(ClassifierMixin, _BaseKNN):
 
     Features should be standardized first: distances mix units otherwise.
 
+    Parameters
+    ----------
+    n_neighbors : int, default=5
+        Number of neighbors :math:`k`; must not exceed the training rows.
+    weights : {"uniform", "distance"}, default="uniform"
+        Equal votes, or votes proportional to inverse distance.
+    metric : {"euclidean", "manhattan"}, default="euclidean"
+        Distance used to find neighbors.
+    chunk_size : int, default=1024
+        Query rows processed per block (bounds memory use).
+
     Attributes
     ----------
     classes_, X_fit_, y_fit_ (encoded labels), n_features_in_
@@ -161,6 +172,25 @@ class KNNRegressor(RegressorMixin, _BaseKNN):
 
         \hat y(x) = \frac{\sum_{i \in N_k(x)} \omega_i y_i}
                          {\sum_{i \in N_k(x)} \omega_i}.
+
+    Parameters
+    ----------
+    n_neighbors : int, default=5
+        Number of neighbors :math:`k`; must not exceed the training rows.
+    weights : {"uniform", "distance"}, default="uniform"
+        Equal votes, or votes proportional to inverse distance.
+    metric : {"euclidean", "manhattan"}, default="euclidean"
+        Distance used to find neighbors.
+    chunk_size : int, default=1024
+        Query rows processed per block (bounds memory use).
+
+    Attributes
+    ----------
+    X_fit_ : ndarray
+        Training features (KNN is a lazy learner).
+    y_fit_ : ndarray
+        Training targets.
+    n_features_in_ : int
     """
 
     def fit(self, X: ArrayLike, y: ArrayLike) -> Self:

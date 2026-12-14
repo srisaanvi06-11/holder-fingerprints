@@ -231,6 +231,31 @@ class _BaseMLP(BaseEstimator):
 class MLPClassifier(ClassifierMixin, _BaseMLP):
     """Multilayer perceptron with a softmax cross-entropy output.
 
+    Parameters
+    ----------
+    hidden_layer_sizes : tuple of int, default=(32,)
+        Width of each hidden layer.
+    activation : {"relu", "tanh"}, default="relu"
+        Hidden-layer nonlinearity.
+    alpha : float, default=1e-4
+        L2 penalty on weights.
+    learning_rate : float, default=1e-3
+        Adam step size.
+    batch_size : int, default=128
+        Mini-batch size.
+    max_epochs : int, default=200
+        Maximum passes over the training data.
+    early_stopping : bool, default=False
+        Hold out ``validation_fraction`` of rows and keep the best epoch.
+    validation_fraction : float, default=0.1
+        Share of rows held out when ``early_stopping`` is on.
+    n_iter_no_change : int, default=10
+        Epochs without improvement before stopping.
+    tol : float, default=1e-5
+        Minimum improvement that resets the patience counter.
+    random_state : int or None, default=None
+        Seed for initialization, shuffling, and the validation split.
+
     Attributes
     ----------
     classes_, weights_, biases_, loss_curve_, validation_curve_, n_iter_
@@ -274,6 +299,33 @@ class MLPRegressor(RegressorMixin, _BaseMLP):
     the standardized target :math:`(y - \\bar y)/s_y` so that the default
     learning rate suits any target scale; predictions are mapped back to the
     original units. Set ``standardize_target=False`` to train on raw ``y``.
+
+    Parameters
+    ----------
+    hidden_layer_sizes : tuple of int, default=(32,)
+        Width of each hidden layer.
+    activation : {"relu", "tanh"}, default="relu"
+        Hidden-layer nonlinearity.
+    alpha : float, default=1e-4
+        L2 penalty on weights.
+    learning_rate : float, default=1e-3
+        Adam step size.
+    batch_size : int, default=128
+        Mini-batch size.
+    max_epochs : int, default=200
+        Maximum passes over the training data.
+    early_stopping : bool, default=False
+        Hold out ``validation_fraction`` of rows and keep the best epoch.
+    validation_fraction : float, default=0.1
+        Share of rows held out when ``early_stopping`` is on.
+    n_iter_no_change : int, default=10
+        Epochs without improvement before stopping.
+    tol : float, default=1e-5
+        Minimum improvement that resets the patience counter.
+    random_state : int or None, default=None
+        Seed for initialization, shuffling, and the validation split.
+    standardize_target : bool, default=True
+        Train on the standardized target and map predictions back.
 
     Attributes
     ----------

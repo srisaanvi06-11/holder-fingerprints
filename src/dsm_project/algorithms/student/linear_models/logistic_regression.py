@@ -50,8 +50,12 @@ class LogisticRegression(ClassifierMixin, BaseEstimator):
         frequency, useful when positives are rare).
     solver
         ``"newton"`` (default) or ``"gradient"``.
-    learning_rate, max_iter, tol
-        Step size (gradient solver), iteration cap, gradient-norm tolerance.
+    learning_rate
+        Step size for the gradient solver.
+    max_iter
+        Maximum iterations of either solver.
+    tol
+        Stop when the gradient norm falls below this value.
 
     Attributes
     ----------
