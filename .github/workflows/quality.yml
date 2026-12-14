@@ -41,6 +41,9 @@ jobs:
       - name: Check Python style
         run: uv run ruff check src tests scripts
 
+      - name: Check Python formatting
+        run: uv run ruff format --check src tests scripts
+
       - name: Build package
         run: uv build
 
