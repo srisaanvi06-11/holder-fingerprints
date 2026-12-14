@@ -83,7 +83,17 @@ class _BaseKNN(BaseEstimator):
             block = pairwise_distances(
                 queries[start : start + self.chunk_size], self.X_fit_, self.metric
             )
-            order = np.argsort(block, axis=1, kind="stable")[:, :k]
+            # Partial selection of the k smallest (O(n)), then a stable sort of
+            # those k by (distance, training index) for deterministic ties.
+            if k < block.shape[1]:
+                candidates = np.argpartition(block, k - 1, axis=1)[:, :k]
+            else:
+                candidates = np.tile(np.arange(block.shape[1]), (block.shape[0], 1))
+            candidates = np.sort(candidates, axis=1)
+            within = np.argsort(
+                np.take_along_axis(block, candidates, axis=1), axis=1, kind="stable"
+            )
+            order = np.take_along_axis(candidates, within, axis=1)
             indices[start : start + block.shape[0]] = order
             distances[start : start + block.shape[0]] = np.take_along_axis(
                 block, order, axis=1
