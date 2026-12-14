@@ -1,7 +1,6 @@
 # Dataset card
 
-Status: draft for milestone 1 (issue #7). Fields marked **TO RECORD** are
-filled in at the first real data pull.
+Status: recorded at the first full data build (December 2026).
 
 ## Identity and provenance
 
@@ -15,16 +14,23 @@ filled in at the first real data pull.
   SUBMISSION, COVERPAGE, and INFOTABLE tables
 - License: public domain (U.S. government work)
 - Coverage: XML-based 13F submissions from 2013 to the present
-- Retrieval method and date: **TO RECORD** (download script and run date)
-- Immutable version: **TO RECORD** (SHA-256 of each downloaded archive)
+- Retrieval method and date: `scripts/build_13f_panel.py`, run by the
+  `Build 13F data panel` GitHub Actions workflow on 14 December 2026
+- Archives used: the eight windowed archives from `01dec2024-28feb2025` to
+  `01sep2026-30nov2026`, covering report quarters 2024Q4 through 2026Q3
+- Immutable version: SHA-256 of every archive is recorded in
+  [`data/processed/13f/manifest.json`](../data/processed/13f/manifest.json)
 
-### Secondary: Official List of Section 13(f) Securities
+### Considered: Official List of Section 13(f) Securities
 
 - Source owner: SEC Division of Investment Management
 - Location: <https://www.sec.gov/divisions/investment/13flists>
 - Format: quarterly fixed-width text file (CUSIP, option indicator, issuer
   name, issuer description, added/deleted status)
-- Retrieval method and date: **TO RECORD**
+- Status: **not used in the first build.** Forced exits are instead detected
+  from the data themselves (a stock with no holder among *all* filers at
+  `t + 1`), which needs no second source. The Official List remains the
+  planned refinement.
 
 ### Optional: OpenFIGI identifier mapping
 
