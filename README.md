@@ -1,10 +1,19 @@
-# Data Science and Machine Learning Project Template
+# Holder Fingerprints: institutional-holder behavior from SEC 13F filings
 
-This is the starting repository for final projects in Rice University
-CMOR 438 / INDE 577. It is a small but complete machine-learning system that
-students extend throughout the semester. The goal is not merely to fit models
-in notebooks. The goal is to learn how mathematical ideas become tested,
-reviewed, reproducible, deployable, and observable software.
+CMOR 438 / INDE 577 (Fall 2026) final product by @srisaanvi06-11.
+
+This product learns behavioral fingerprints for institutional managers from
+public SEC Form 13F holdings. It uses them to cluster managers by what they
+actually do, estimate which holders of a stock are likely to exit next quarter,
+and forecast changes in ownership breadth. The product scope is defined in
+[`docs/PRODUCT_CONTRACT.md`](docs/PRODUCT_CONTRACT.md), the data in
+[`docs/DATASET_CARD.md`](docs/DATASET_CARD.md), and the scope decision in
+[`docs/decisions/0001-project-scope.md`](docs/decisions/0001-project-scope.md).
+
+The template instructions below are kept for reference while the product is
+built.
+
+---
 
 > **The template supplies the production shell; your team supplies the
 > scientific and product substance.** You will bring your own data, implement
