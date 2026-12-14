@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
+from dsm_project.algorithms import student
 from dsm_project.algorithms.linear import BatchLinearRegressor
 
 EstimatorFactory = Callable[..., Any]
@@ -14,6 +15,21 @@ EstimatorFactory = Callable[..., Any]
 # this mapping.
 STUDENT_ALGORITHMS: dict[str, EstimatorFactory] = {
     "batch_linear_regression": BatchLinearRegressor,
+    "linear_regression": student.LinearRegression,
+    "logistic_regression": student.LogisticRegression,
+    "mlp_classifier": student.MLPClassifier,
+    "mlp_regressor": student.MLPRegressor,
+    "knn_classifier": student.KNNClassifier,
+    "knn_regressor": student.KNNRegressor,
+    "decision_tree_classifier": student.DecisionTreeClassifier,
+    "decision_tree_regressor": student.DecisionTreeRegressor,
+    "random_forest_classifier": student.RandomForestClassifier,
+    "random_forest_regressor": student.RandomForestRegressor,
+    "gradient_boosting_classifier": student.GradientBoostingClassifier,
+    "gradient_boosting_regressor": student.GradientBoostingRegressor,
+    "pca": student.PCA,
+    "kmeans": student.KMeans,
+    "dbscan": student.DBSCAN,
 }
 
 
