@@ -1,7 +1,8 @@
 # Product contract
 
-Status: draft for milestone 1 (issue #7). Items marked **OPEN** are decisions
-to settle before the data-boundary milestone.
+Status: implemented (December 2026). Changes made during implementation are
+recorded in [`decisions/0002-implementation-scope.md`](decisions/0002-implementation-scope.md);
+this document reflects the final state.
 
 ## Product in one sentence
 
@@ -37,9 +38,10 @@ The product supports investigation. It must **not** automate:
 
 Full provenance, schema, and limits are in [`DATASET_CARD.md`](DATASET_CARD.md).
 
-**Time boundary.** Proposed study window: report quarters 2015Q1 through the
-latest quarter whose next-quarter filings are published. 13F XML data begin in
-2013; the first two years are reserved as warm-up history for lagged features.
+**Time boundary.** Report quarters 2024Q4 through 2026Q3 (eight quarterly SEC
+archives in the post-March-2024 windowed format). 2024Q4 fixes the universe and
+fund sample and serves as warm-up history; labeled rows exist for 2025Q1–2026Q2.
+Extending back to 2013 is the main planned extension (ADR 0002).
 
 ## Learning tasks
 
@@ -64,7 +66,7 @@ of funds that file a holdings report for both *t* and *t+1*.
 - Unit: one long equity position (*f*, *s*) held at *t* with *f* in *P(t)*.
 - Target: `exit = 1` if *f* reports zero shares of *s* at *t+1*, else 0.
 - Exclusions (to keep the label a decision, not an accident):
-  - positions in CUSIPs deleted from the Official List between *t* and *t+1*
+  - positions in stocks with **no holder among all filers** at *t+1*
     (delisting, acquisition, CUSIP change), which force an exit;
   - put/call option lines; and
   - funds that stop filing (not in *P(t)*): their outcome is unobserved, not 0.
@@ -75,7 +77,8 @@ of funds that file a holdings report for both *t* and *t+1*.
 - Target: Δbreadth = (N_{t+1}(s) − N_t(s)) / |P(t)|, where N counts panel funds
   holding *s*. Breadth needs no shares-outstanding data, which 13F does not
   contain.
-- **OPEN:** a secondary target, the log change in aggregate panel shares held.
+- Evaluated cross-sectionally (target minus the quarter median), because the
+  user ranks stocks within a quarter; see ADR 0002.
 
 ### Information boundary (leakage rule)
 
@@ -89,42 +92,47 @@ visible to features.
 
 | Course family | Project task | Applicable? | Mathematical justification | Evidence |
 | --- | --- | --- | --- | --- |
-| Linear regression | R | Yes | Continuous target; interpretable baseline for feature effects | Planned |
-| Logistic regression | C | Yes | Binary target; calibrated probabilities matter for the exit score | Planned |
-| Nearest neighbors | C, R, U | Yes | Similar funds behave similarly; also powers "nearest managers" in the product | Planned |
-| Support vector machines and kernels | C | Yes, with a subsample | Binary margin classifier. Kernel methods scale at least quadratically in rows, so fit on a documented stratified subsample of positions | Planned |
-| Decision trees | C, R | Yes | Nonlinear thresholds (position age, size rank) and mixed feature scales | Planned |
-| Ensembles | C, R | Yes | Variance reduction over trees; expected strongest tabular candidate | Planned |
-| Neural networks | C, R | Yes | Nonlinear interactions between embeddings and position features | Planned |
-| Clustering | U | Yes | Groups of managers in embedding space | Planned |
-| Dimensionality reduction | U (and features for C, R) | Yes | Fund x stock matrix is sparse and very high-dimensional; low rank is the central modeling assumption | Planned |
+| Linear regression | R | Yes | Continuous target; interpretable, and ridge handles collinear size features | `LinearRegression`; notebook 03 |
+| Logistic regression | C | Yes | Binary target; calibrated probabilities matter for the exit score | `LogisticRegression`; notebook 02 |
+| Nearest neighbors | C, R | Yes | Similar positions and stocks behave similarly | `KNNClassifier`, `KNNRegressor`; notebooks 02, 03 (also k-distance in 01) |
+| Support vector machines and kernels | C | Not implemented | Not required by the final rubric; kernel methods scale at least quadratically in rows (ADR 0002) | none |
+| Decision trees | C, R | Yes | Nonlinear thresholds (position age, size rank) and mixed feature scales | `DecisionTreeClassifier`, `DecisionTreeRegressor`; notebooks 02, 03 |
+| Ensembles | C, R | Yes | Variance reduction (random forest) and bias reduction (boosting) over trees | `RandomForest*`, `GradientBoosting*`; notebooks 02, 03 |
+| Neural networks | C, R | Yes | Nonlinear interactions among position and fund features | `MLPClassifier`, `MLPRegressor`; notebooks 02, 03 |
+| Clustering | U | Yes | Groups of managers in fingerprint space | `KMeans`, `DBSCAN`; notebook 01 |
+| Dimensionality reduction | U | Yes | Fund x stock matrix is sparse and very high-dimensional; low rank is the central modeling assumption | `PCA`; notebook 01 |
 
-No family is excluded at this stage. **OPEN:** confirm the full course algorithm
-list against the course site and add rows for any family not shown here.
+Every implementation is tested in `tests/test_student_algorithms.py`.
 
 ## Evaluation contract
 
 Frozen before any final-test result is inspected.
 
-- **Splits by time, never at random.** Proposed: development 2015Q1–2021Q4,
-  validation 2022Q1–2023Q4, sealed final test 2024Q1 onward. Rows from the same
-  quarter never appear in two roles.
+- **Splits by time, never at random.** Train 2025Q1–2025Q4, validation 2026Q1,
+  sealed test 2026Q2. Rows from the same quarter never appear in two roles.
 - **Baselines.**
-  - C: base-rate classifier, and the rule "exit if the position was cut by
-    more than half last quarter."
-  - R: zero change, and persistence (last quarter's Δbreadth).
+  - C: base rate, and the rule "rank positions by the fund's past turnover"
+    (the strongest single signal in training-quarter exploration).
+  - R: zero (every stock moves with the median), and persistence (last
+    quarter's breadth change).
 - **Metrics.**
-  - C: precision-recall AUC (exits are a minority class), log loss, Brier
-    score, and a calibration curve.
-  - R: MAE and RMSE against both baselines, plus Spearman rank correlation.
-  - U: held-out reconstruction error by rank *k*, and adjusted Rand index of
-    cluster assignments across adjacent quarters.
-- **Uncertainty.** Quarter-block bootstrap intervals for every reported metric.
-- **Slices.** Fund size bucket, portfolio concentration, stock size bucket, and
-  market regime (for example, 2020Q1).
+  - C: average precision (exits are a minority class), ROC AUC, log loss,
+    Brier score, and a calibration curve.
+  - R: within-quarter rank correlation (Spearman information coefficient),
+    plus MAE.
+  - U: reconstruction error by rank *k*, silhouette, and adjusted Rand index
+    of cluster assignments across adjacent quarters and seeds.
+- **Uncertainty.** Cluster bootstrap intervals (funds for C, stocks for R)
+  from `dsm_project.evaluation.bootstrap`. Quarter-to-quarter variation is
+  reported separately (notebook 03, section 8).
+- **Slices.** Fund size, new vs. established positions (C); per-quarter IC (R).
 - **Selection rule.** Choose the best validation candidate on the primary metric
-  (C: PR-AUC; R: MAE). Promote it only if it beats the strongest baseline
-  outside the bootstrap interval. Open the final test once.
+  (C: average precision; R: rank IC). Promote it only if its test metric beats
+  the strongest baseline with a bootstrap interval that excludes the baseline
+  (C) or zero (R). Open the test quarter once.
+- **Outcome.** C: random forest promoted (test AP 0.30 [0.26, 0.34] vs. rule
+  0.13). R: no model promoted (test IC 0.04 [−0.03, 0.10]). U: five styles,
+  cross-quarter ARI 0.91.
 
 ## System interfaces
 

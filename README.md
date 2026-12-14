@@ -1,385 +1,142 @@
-# Holder Fingerprints: institutional-holder behavior from SEC 13F filings
+# Holder Fingerprints
 
-CMOR 438 / INDE 577 (Fall 2026) final product by @srisaanvi06-11.
+**Machine learning on SEC Form 13F filings: who institutional managers really are, which holders are about to sell, and whether crowding can be forecast.**
 
-This product learns behavioral fingerprints for institutional managers from
-public SEC Form 13F holdings. It uses them to cluster managers by what they
-actually do, estimate which holders of a stock are likely to exit next quarter,
-and forecast changes in ownership breadth. The product scope is defined in
-[`docs/PRODUCT_CONTRACT.md`](docs/PRODUCT_CONTRACT.md), the data in
-[`docs/DATASET_CARD.md`](docs/DATASET_CARD.md), and the scope decision in
-[`docs/decisions/0001-project-scope.md`](docs/decisions/0001-project-scope.md).
+CMOR 438 / INDE 577, Fall 2026 · Rice University · Saanvi (@srisaanvi06-11)
 
-The template instructions below are kept for reference while the product is
-built.
+[![Project quality](https://github.com/srisaanvi06-11/holder-fingerprints/actions/workflows/quality.yml/badge.svg)](https://github.com/srisaanvi06-11/holder-fingerprints/actions/workflows/quality.yml)
 
 ---
 
-> **The template supplies the production shell; your team supplies the
-> scientific and product substance.** You will bring your own data, implement
-> course algorithms, write tests, compare your work with trusted libraries,
-> and promote reviewed code through an experiment-to-production workflow.
+## Goals
 
-Read [`ASSIGNMENT.md`](ASSIGNMENT.md) before changing the template. It defines
-the final product and, in particular, what students must write in each guided
-algorithm or multi-algorithm case study.
+Every institutional manager with at least $100 million in US equities must disclose its holdings to the SEC each quarter (Form 13F). Analysts usually read these filings one fund at a time. This project reads **all of them together** and uses machine learning to answer three questions that allocators, shareholder-advisory teams, and equity analysts ask:
 
-## What you inherit and what you own
+| # | Question | Task | Result on held-out data |
+| --- | --- | --- | --- |
+| 1 | Do disclosed holdings reveal **stable behavioral styles** of managers, regardless of how they describe themselves? | Unsupervised: PCA fingerprints, k-means, DBSCAN | Five interpretable styles; **cross-quarter stability ARI 0.91** |
+| 2 | Which holders will **fully exit** a position next quarter? | Classification | **Average precision 0.30, 4× the 0.076 base rate**; beats a turnover rule (0.13) with a fund-level bootstrap interval of [0.26, 0.34]. Promoted as a ranked watch list. |
+| 3 | Can we forecast which stocks institutions will **crowd into**? | Regression | Validation rank IC 0.25 **decayed to 0.04** on the sealed test quarter. Not promoted; nonstationarity documented. |
 
-The untouched template already runs this vertical slice:
+The emphasis is on honest evidence: time-ordered splits, pre-registered selection rules, baselines that are hard to beat, uncertainty intervals, and failure analysis, including a negative result.
+
+## Quick start
+
+Requirements: [Git](https://git-scm.com/) and [uv](https://docs.astral.sh/uv/). Python 3.12 is installed by uv.
+
+```bash
+git clone https://github.com/srisaanvi06-11/holder-fingerprints.git
+cd holder-fingerprints
+uv sync --locked                        # exact, locked dependency set in .venv
+uv run python scripts/setup_project.py  # registers the "DSM Project" notebook kernel
+```
+
+### Run the tests
+
+```bash
+uv run ruff check src tests scripts                 # lint
+uv run pytest -q                                    # ~185 tests incl. executing every notebook (~3 min)
+uv run pytest -q tests/test_student_algorithms.py   # algorithm tests only (~5 s)
+```
+
+### Open the examples
+
+Open the repository folder in VS Code (with the Python and Jupyter extensions) or run `uv run jupyter lab`, open a notebook in [`notebooks/`](notebooks/README.md), and select the **DSM Project** kernel. Every notebook runs offline from a fresh clone in under two minutes, because the processed data are committed.
+
+## Notebook → algorithm map
+
+| Notebook | Algorithms (all imported from `src/`) |
+| --- | --- |
+| [`01-manager-fingerprints.ipynb`](notebooks/01-manager-fingerprints.ipynb) | **PCA**, **k-means**, **DBSCAN** (plus KNN for the k-distance plot) |
+| [`02-position-exit-classification.ipynb`](notebooks/02-position-exit-classification.ipynb) | **logistic regression**, **KNN**, **classification tree**, **random forest**, **gradient boosting**, **neural network (MLP)** |
+| [`03-ownership-breadth-regression.ipynb`](notebooks/03-ownership-breadth-regression.ipynb) | **linear / ridge regression** (closed form and gradient descent), **KNN**, **regression tree**, **random forest**, **gradient boosting**, **neural network (MLP)** |
+
+Each notebook poses a real question, documents the data source, explains every feature and target, explores the data, teaches each algorithm's intuition and mathematics, explains preprocessing and splits, evaluates against baselines with uncertainty, interprets results, and discusses assumptions, limitations, and failure modes. A CI test checks that every required algorithm appears in a notebook.
+
+## Package organization
+
+All reusable code lives in `src/dsm_project/`. The algorithms are written **from scratch in NumPy**; scikit-learn appears only for `BaseEstimator` parameter plumbing and, in tests and notebook verification cells, as a trusted reference for comparison.
 
 ```text
-configuration
-    -> validated data adapter
-    -> declared learning task
-    -> reproducible reference experiment
-    -> versioned model artifact
-    -> prediction API and small browser client
-    -> structured logs, tests, container, and CI
+src/dsm_project/
+├── algorithms/
+│   ├── student/                 # from-scratch implementations (see its README)
+│   │   ├── linear_models/       # LinearRegression (OLS/ridge), LogisticRegression
+│   │   ├── neural_networks/     # MLPClassifier, MLPRegressor
+│   │   ├── neighbors/           # KNNClassifier, KNNRegressor
+│   │   ├── trees/               # DecisionTreeClassifier, DecisionTreeRegressor (CART)
+│   │   ├── ensembles/           # RandomForest*, GradientBoosting*
+│   │   ├── decomposition/       # PCA
+│   │   ├── clustering/          # KMeans, DBSCAN
+│   │   └── _validation.py       # shared input checks, NotFittedError, seeding
+│   └── registry.py              # STUDENT_ALGORITHMS: name -> class
+├── data/thirteenf.py            # SEC 13F ingestion, panel, leakage-safe task datasets
+└── evaluation/bootstrap.py      # cluster bootstrap confidence intervals
+scripts/build_13f_panel.py       # downloads SEC archives and builds data/processed/13f
+tests/                           # unit, analytic, differential, data, and notebook tests
+notebooks/                       # applied case studies (executed in CI)
+docs/                            # product contract, dataset card, decisions
 ```
 
-That working slice lets you observe production behavior before you change it.
-It is scaffolding, not the final project.
+Every estimator has a `fit` / `predict` (or `transform`) API, NumPy-style docstrings stating its mathematical objective, type hints, input validation with useful errors, a `NotFittedError` before fitting, explicit fitted attributes (trailing underscore), and a `random_state` for reproducibility. See [`src/dsm_project/algorithms/student/README.md`](src/dsm_project/algorithms/student/README.md) for the verification evidence behind each algorithm.
 
-| The template gives you | Your team must add or replace |
+```python
+from dsm_project.algorithms.student import PCA, RandomForestClassifier
+
+forest = RandomForestClassifier(n_estimators=150, max_depth=10, random_state=0).fit(X, y)
+exit_risk = forest.predict_proba(X_new)[:, 1]
+fingerprints = PCA(n_components=10).fit_transform(portfolio_weights)
+```
+
+## Testing
+
+| Test file | What it checks |
 | --- | --- |
-| Package, configuration, and test structure | A specific user, question, and product contract |
-| A public offline wine-data example | Your own documented, lawful data boundary |
-| Simple baselines and one transparent linear-regression exemplar | Applicable course algorithms implemented by your team |
-| Clearly labeled scikit-learn reference experiments | Mathematical derivations and differential comparisons |
-| Artifact save/load contract | A justified model-selection and promotion decision |
-| FastAPI prediction service and minimal client | Product behavior useful to your intended user |
-| Logging, CI, container, and release workflows | Domain-specific monitoring, failure tests, and operations evidence |
+| `tests/test_student_algorithms.py` | Shared contract for every estimator (shapes, invalid input, unfitted use, determinism); hand-computable cases (exact line, tree stump, KNN neighborhoods, k-means and DBSCAN toy data); finite-difference gradient checks (logistic regression; every MLP weight and bias); identities (PCA variance and Eckart–Young reconstruction); differential comparisons with scikit-learn |
+| `tests/test_thirteenf.py` | SEC ingestion rules on a constructed fixture (amendments, late filings, options, bonds, duplicate and notice filings, invalid CUSIPs); exit labels and observability; feature timing; breadth target; time splits |
+| `tests/test_processed_panel.py` | Integrity of the committed panel and its provenance manifest |
+| `tests/test_bootstrap.py` | Cluster bootstrap reproducibility and correctness |
+| `tests/test_notebooks.py` | Every notebook executes from a clean kernel; story structure; every required algorithm is mapped |
 
-Calling a scikit-learn model does **not** satisfy an algorithm-implementation
-requirement. Reference models are measuring instruments: use them to check and
-compare student-authored code.
+GitHub Actions ([`quality.yml`](.github/workflows/quality.yml)) runs on every push and pull request: a clean `uv sync --locked` install, kernel setup, Ruff, a package build, the full test suite (including notebook execution), and an end-to-end smoke test.
 
-## Before you begin
+## Data
 
-Install these tools:
-
-- [Git](https://git-scm.com/);
-- [uv](https://docs.astral.sh/uv/);
-- [VS Code](https://code.visualstudio.com/) with the Python and Jupyter
-  extensions; and
-- a GitHub account.
-
-Docker is useful for the deployment milestone but is not required for the
-first setup. All commands below run in macOS Terminal, Linux shells, Windows
-PowerShell, and the VS Code terminal unless a platform-specific alternative is
-shown.
-
-## 1. Create your team's repository
-
-1. Click **Use this template** near the top of this GitHub page.
-2. Choose **Create a new repository**.
-3. Select the owner agreed upon by the team and give the repository a
-   descriptive product name.
-4. Clone the newly created repository. Do not clone this template and push
-   student work back to it.
-
-```bash
-git clone YOUR-NEW-REPOSITORY-URL
-cd YOUR-NEW-REPOSITORY-NAME
-```
-
-Each teammate clones the same team repository. Do not create unrelated copies
-for each teammate.
-
-## 2. Build and verify the untouched environment
-
-Run these commands from the repository root:
-
-```bash
-uv sync --locked
-uv run python scripts/setup_project.py
-uv run dsm-project verify
-uv run ruff check src tests scripts
-uv run pytest -q
-```
-
-What those commands do:
-
-- `uv sync --locked` creates `.venv` and installs the exact locked dependency
-  set. Do not activate the environment manually when using `uv run`.
-- `setup_project.py` verifies imports and installs the **DSM Project** notebook
-  kernel. It does not launch JupyterLab.
-- `dsm-project verify` exercises data, supervised, and unsupervised reference
-  paths.
-- Ruff checks Python quality; pytest checks units, integration boundaries, the
-  API, repository rules, and all example notebooks from clean kernels.
-
-In VS Code, open the repository folder—not merely an individual notebook. When
-opening a notebook, select the **DSM Project** kernel. Do not begin project work
-until the untouched template passes locally.
-
-## 3. Define the product before fitting a model
-
-Open a small issue for the proposal, then complete these documents in a branch:
-
-1. [`docs/PRODUCT_CONTRACT.md`](docs/PRODUCT_CONTRACT.md): intended user,
-   supported decision or investigation, prohibited uses, task-algorithm matrix,
-   evaluation rule, and system boundary.
-2. [`docs/DATASET_CARD.md`](docs/DATASET_CARD.md): source, license, observation
-   unit, sampling process, fields, targets, sensitive attributes, and limits.
-3. [`docs/TEAM_OWNERSHIP.md`](docs/TEAM_OWNERSHIP.md): individual ownership and
-   shared review responsibilities.
-4. [`docs/decisions/0001-project-scope.md`](docs/decisions/0001-project-scope.md):
-   the first durable engineering decision.
-
-Be precise about what one row represents and what information exists at the
-moment a prediction or analysis would be made. Many apparent modeling successes
-are data leakage in disguise.
-
-## 4. Bring your own data safely
-
-The repository intentionally does not assume that student data can be
-published.
-
-Start with the cross-domain catalog in
-[`docs/PUBLIC_DATA_SOURCES.md`](docs/PUBLIC_DATA_SOURCES.md). It links public
-repositories in science, health, engineering, climate, economics, society,
-transportation, geospatial analysis, and knowledge graphs, with access and
-modeling cautions for each area.
-
-1. Place local files under `data/local/`. Git ignores this directory.
-2. Copy the student configuration example.
-
-macOS, Linux, or Git Bash:
-
-```bash
-cp configs/student.toml.example configs/student.toml
-```
-
-Windows PowerShell:
-
-```powershell
-Copy-Item configs/student.toml.example configs/student.toml
-```
-
-3. Edit `configs/student.toml` with the dataset path, identifier, feature
-   columns, task targets, metrics, and split rule.
-4. Adapt `src/dsm_project/data/csv_adapter.py` or write a new adapter and
-   register it explicitly in `src/dsm_project/data/registry.py`.
-5. Add a small public, deidentified, or constructed fixture under
-   `data/fixtures/` so CI can test schema and transformations without private
-   data or credentials.
-6. Add tests for missing fields, duplicate identifiers, invalid values, and
-   leakage boundaries before training.
-
-Never commit credentials, `.env`, private data, restricted data, or large raw
-files. If data live in a database or object store, commit retrieval code and
-metadata—not secret keys or an unauthorized copy. Read [`data/README.md`](data/README.md)
-and [`SECURITY.md`](SECURITY.md) before opening the first data pull request.
-
-## 5. Implement algorithms as production code
-
-Read [`STUDENT_IMPLEMENTATION_GUIDE.md`](STUDENT_IMPLEMENTATION_GUIDE.md) before
-writing an estimator. Student-owned algorithms belong in:
-
-```text
-src/dsm_project/algorithms/student/
-```
-
-For each applicable course algorithm:
-
-1. Define the mathematical objective, inputs, fitted state, outputs,
-   assumptions, and failure conditions.
-2. Implement a typed and documented class in the student package. Use NumPy-
-   style docstrings.
-3. Add it to `STUDENT_ALGORITHMS` in
-   `src/dsm_project/algorithms/registry.py`.
-4. Test a hand-computable or analytic case.
-5. Test invalid parameters, shape boundaries, use before fitting, numerical
-   behavior, and reproducibility.
-6. Compare with a trusted implementation when objectives and conventions
-   match. A disagreement must be investigated and explained.
-7. Drive the implementation through the configured data and experiment
-   boundaries.
-8. Use a notebook to teach and visualize the evidence, not to hide reusable
-   implementation state.
-
-The included `BatchLinearRegressor` is the standard to study first. It is a
-transparent exemplar, not permission to copy and rename an implementation.
-
-## 6. Build self-contained applied case studies
-
-Follow the full
-[`notebook case-study standard`](docs/NOTEBOOK_CASE_STUDY_STANDARD.md). The goal
-is an accessible technical article backed by professional package code—not a
-code dump and not an unreviewed production system living in notebook state.
-
-The completed `examples/` notebooks cover the course families and execute in
-CI:
-
-- data and task contracts;
-- linear and logistic regression;
-- support vector machines and kernels;
-- nearest neighbors;
-- trees and ensembles;
-- neural networks;
-- model selection;
-- clustering; and
-- dimensionality reduction.
-
-Create project notebooks under `notebooks/` from
-[`00-guided-case-study-template.ipynb`](notebooks/00-guided-case-study-template.ipynb).
-Each notebook must use data analysis and machine learning to answer one real
-scientific, engineering, social, or operational question on the team's chosen
-data. It may use one algorithm or a justified mixture of algorithms. Students
-must make and defend the data, modeling, metric, diagnostic, and promotion
-choices; the template guides the sequence without supplying those answers.
-
-The notebook must define its question and notation, explain what each important
-code cell is doing and why, interpret evidence in prose, identify failures, and
-reach a bounded conclusion. It must restart successfully from top to bottom.
-Training, validation, API, and monitoring behavior belongs under `src/` or
-`scripts/`; the notebook imports that tested behavior and explains what it
-reveals.
-
-## 7. Work like a software team
-
-Start each coherent change from an issue and a current `main` branch:
-
-```bash
-git switch main
-git pull --ff-only
-git switch -c team/short-purpose
-```
-
-Make the smallest coherent change, run focused tests while working, then run
-the complete local gate:
-
-```bash
-uv run ruff check src tests scripts
-uv run pytest -q
-uv build
-git status
-```
-
-Stage only files you understand:
-
-```bash
-git add PATHS-YOU-INTEND-TO-COMMIT
-git commit -m "Describe the completed behavior"
-git push -u origin team/short-purpose
-```
-
-Open a pull request, link the issue with `Closes #NUMBER`, complete the provided
-checklist, and request a teammate review. The author explains the mathematics
-and evidence; the reviewer checks scientific meaning, leakage, interfaces,
-tests, security, and operational consequences. Merge only after CI and review
-pass. See [`CONTRIBUTING.md`](CONTRIBUTING.md) for the full contract.
-
-## 8. Exercise the production path
-
-The reference commands make the software behavior visible:
-
-```bash
-# Train and save a versioned example artifact.
-uv run dsm-project train-example
-
-# Start the API with that artifact.
-uv run dsm-project serve
-```
-
-Open <http://127.0.0.1:8000> while the server is running. Useful interfaces are:
-
-- `GET /health`: service and loaded-model identity;
-- `GET /model`: artifact metadata;
-- `POST /predict`: validated inference requests; and
-- `GET /docs`: generated interactive API documentation.
-
-Stop the server with `Ctrl+C`. The final project must replace or extend this
-reference behavior so it serves the declared user and a reviewed student model.
-
-When Docker is available:
-
-```bash
-docker compose up --build
-```
-
-This creates the same service in an isolated container. The GitHub container
-workflow verifies that a clean image starts and satisfies the health contract.
-
-## 9. Promote evidence, not merely a high score
-
-Professional model selection separates at least three roles:
-
-- training data fit candidate parameters;
-- validation or cross-validation evidence guides design and selection; and
-- final test data estimate performance once after the procedure is frozen.
-
-Retain baselines and losing candidates. Report uncertainty, meaningful slices,
-failure cases, computational cost, and task-appropriate metrics. For
-classification, explain the consequences of each confusion-matrix error; for
-unsupervised work, define stability, reconstruction, density, geometry, or
-scientific utility rather than silently treating hidden labels as training
-targets.
-
-Promote a student model into the API only after its mathematical, unit,
-differential, integration, and review gates pass. Save model identity,
-configuration, feature order, data provenance, metrics, limitations, and a
-rollback target with the artifact.
-
-## 10. Operate and release the product
-
-Complete [`docs/MODEL_CARD.md`](docs/MODEL_CARD.md) and
-[`docs/OPERATIONS.md`](docs/OPERATIONS.md). Demonstrate that logs and metrics can
-answer: What failed? For which request? Under which model and data contract?
-What changed? Can the team reproduce and roll back the result?
-
-A version tag such as `v0.1.0` triggers the release workflow only after the
-team is ready. It rebuilds and verifies the project, creates source and wheel
-artifacts with checksums, and publishes a GitHub release.
-
-## Repository map
-
-| Location | Responsibility |
+| | |
 | --- | --- |
-| `configs/` | Versioned experiment and data-boundary declarations |
-| `data/local/` | Ignored student data; never committed |
-| `data/fixtures/` | Small CI-safe schema and failure examples |
-| `examples/` | Completed course-topic case studies; reference only |
-| `notebooks/` | Guided, self-contained student case studies on chosen data |
-| `src/dsm_project/data/` | Adapters, validation, provenance, and tasks |
-| `src/dsm_project/algorithms/student/` | Student-authored course algorithms |
-| `src/dsm_project/algorithms/registry.py` | Explicit bridge from student code to the system |
-| `src/dsm_project/experiments/` | Repeatable experiments and trusted references |
-| `src/dsm_project/evaluation/` | Metrics and comparison evidence |
-| `src/dsm_project/artifacts/` | Versioned model save/load contract |
-| `src/dsm_project/service/` | API and minimal analytical client |
-| `src/dsm_project/monitoring/` | Structured operational evidence |
-| `scripts/` | Repeatable setup, training, and system checks |
-| `tests/` | Unit, mathematical, integration, API, notebook, and contract tests |
-| `docs/` | Product, data, model, ownership, decisions, and operations records |
-| `.github/` | Issues, pull requests, dependency updates, CI, containers, and releases |
+| **Source** | [SEC Form 13F Data Sets](https://www.sec.gov/data-research/sec-markets-data/form-13f-data-sets), Division of Economic and Risk Analysis |
+| **License** | U.S. government work, public domain |
+| **Coverage** | 8 quarterly archives, report quarters 2024Q4–2026Q3 (6,500–8,300 filers and 1.6–2.1 million positions per quarter) |
+| **Committed panel** | [`data/processed/13f/`](data/processed/README.md): the 800 most widely held securities × 1,000 randomly sampled managers (both fixed in 2024Q4), 1,042,455 positions, about 12 MB, plus all-filer stock-level counts |
+| **Provenance** | archive URLs and SHA-256 digests in [`manifest.json`](data/processed/13f/manifest.json); full details in the [dataset card](docs/DATASET_CARD.md) |
 
-## Completion standard
+**Rebuild from the SEC** (the SEC requires a User-Agent with contact details):
 
-Use [`PROJECT_CHECKLIST.md`](PROJECT_CHECKLIST.md) as the definition of done and
-[`MILESTONES.md`](MILESTONES.md) as the recommended sequence. A strong project
-is not the one with the most algorithms or highest isolated score. It is the
-one whose mathematical claims, data boundaries, code, evidence, interfaces,
-and operational behavior agree—and can be reproduced and reviewed by someone
-outside the team.
+```bash
+SEC_USER_AGENT="Your Name your.email@example.edu" uv run python scripts/build_13f_panel.py --quarters 8
+```
 
-## Common mistakes to avoid
+Or run the **Build 13F data panel** workflow in the repository's Actions tab. Raw archives (~90 MB each) are cached in the git-ignored `data/local/`.
 
-- Running commands outside the repository root.
-- Selecting a global Python kernel instead of **DSM Project**.
-- Committing `data/local/`, credentials, generated artifacts, or `.env`.
-- Implementing reusable behavior only in notebooks.
-- Presenting a scikit-learn call as a student-authored algorithm.
-- Scaling or selecting features before the train/test boundary is established.
-- Repeatedly inspecting the final test set during development.
-- Merging directly to `main` without an issue, review, and passing CI.
-- Reporting one aggregate metric without baselines, uncertainty, slices, or
-  failure analysis.
-- Deploying a model without artifact identity, logs, monitoring, or rollback.
+## Known limitations
 
-If setup fails, include the command, complete error, operating system,
-`uv --version`, `uv run python --version`, and `uv run python -c "import sys;
-print(sys.executable)"` in a bug issue. Do not solve environment problems by
-installing unrelated packages globally.
+- **13F shows only long US equity positions at quarter end:** no shorts, bonds, cash, non-US holdings, or intra-quarter trading. A "fingerprint" describes the disclosed long book.
+- **Short history.** Six labeled quarters. The breadth result (notebook 03) shows that one or two quarters of validation can be misleading. Extending to 2013 is the main next step.
+- **Sampling.** 800 securities and 1,000 managers, and models fit on 30,000 of about 485,000 training positions, because every estimator is pure NumPy.
+- **Amendments are dropped** rather than applied; confidential-treatment filings can create spurious exits.
+- **Filer is not team:** one legal filer can cover several strategies.
+- **Responsible use:** exit scores are estimates from data up to 45 days old. They must not be presented as knowledge of a named manager's intentions or used to front-run managers.
+
+Changes from the original plan, such as the shorter time window and the deferred API, are recorded in [ADR 0002](docs/decisions/0002-implementation-scope.md).
+
+## Development workflow
+
+Work proceeded through issues, branches, and pull requests, with CI on every change and a self-review recorded in each PR (single-author project). Project commits are attributed to the author's Rice email; the earliest repository-setup commits used a personal address.
+
+## AI assistance
+
+The instructor permitted AI use for this project. I used **Claude** (Anthropic) as a coding and writing assistant throughout: to brainstorm candidate project directions (I chose the 13F direction), set up the repository from the course template, draft the product and data documents, and write and test the data pipeline, the algorithm implementations, the notebooks, and this README. Commits that Claude helped write carry a `Co-Authored-By: Claude` trailer, so the history shows where it contributed.
+
+## Repository provenance
+
+Created from the course template [`RandyRDavila/Data-Science-Machine-Learning-Project-Template`](https://github.com/RandyRDavila/Data-Science-Machine-Learning-Project-Template). The template's guidance files (`ASSIGNMENT.md`, `START_HERE.md`, `examples/`, and others) are kept for reference, and the template's reference wine-data service still runs in CI as a smoke test of the production shell.
