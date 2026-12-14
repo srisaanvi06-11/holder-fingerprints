@@ -136,7 +136,7 @@ Work proceeded through issues, branches, and pull requests, with CI on every cha
 
 ## AI assistance
 
-The instructor permitted AI use for this project. I used **Claude** (Anthropic) as a coding and writing assistant throughout to draft and correct product/data documents, write and test the data pipeline, the algorithm implementations, the notebooks, and this README. Commits that Claude helped write carry a `Co-Authored-By: Claude` trailer.
+The instructor permitted AI use for this project. I used **Claude** (Anthropic) as a coding and writing assistant throughout: to set up the repository from the course template, draft the product and data documents, and write and test the data pipeline, the algorithm implementations, the notebooks, and this README. Commits that Claude helped write carry a `Co-Authored-By: Claude` trailer, so the history shows where it contributed.
 
 ## Repository provenance
 
