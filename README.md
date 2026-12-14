@@ -137,31 +137,26 @@ Work proceeded through issues, branches, and pull requests, with CI on every cha
 ## Authors Reflection
 Big investment firms have to report their stock holdings every quarter. I wanted to use those reports to show that each firm has a recognizable, stable "personality" that predicts what it will do next. 
 
-Takeaway 1: Investors have fingerprints
+Takeaway 1: Investors have observable fingerprints
 
 Each firm's holdings are like a shopping cart. Two carts with mostly the same items usually belong to the same kind of shopper.
-Grouping firms by their carts produced 5 recognizable types, ranging from "just buys index funds" to "makes concentrated bets on a few stocks."
-Those types barely change quarter to quarter (about 90% stayed in the same group). However, this is an approximation. It's more like "mostly a picky eater" than a hard category.
+Grouping firms by their carts created 5 recognizable types, ranging from "only buys index funds" to "sector concentrated bets on a few stocks."
+Those types barely change quarter to quarter (about 90% stayed in the same group).
 
 Takeaway 2: How you've behaved predicts what you'll do
 
-It's hard to guess at random which holdings a firm will sell. Only about 1 in 13 positions got fully dumped each quarter.
-The model is about 4x better than random guessing and about 2x better than the intuitively obvious rule of "firms that traded a lot before will trade a lot again."
-What drives it is intuitive:
+It's difficult to randomly predict which holdings a firm will sell, as only about 1 in 13 positions get fully dumped each quarter.
+However, the model is about 4x better than random guessing and about 2x better than the intuitively obvious rule of "firms that traded a lot before will trade a lot again."
+What drives it:
 Restless firms stay restless: Past trading activity was the strongest clue.
 Big bets are sticky: Firms rarely dump their largest positions.
-New positions are fragile: Something bought last quarter is far more likely to be dropped than something held for years. (new hire vs a 10-year employee)
+New positions are fragile: Something bought last quarter is far more likely to be dropped than something held for years. 
 
 Takeaway 3: You can't easily predict the crowd
 
-I also tried to predict which stocks would gain or lose owners. One test period looked promising. Yet on a fresh, untouched period, the signal basically disappeared.
-Something that worked last quarter isn't always a law of nature. Some of the biggest swings also come from mergers or index changes that the holdings data can't see.
+I also tried to guess which stocks would gain or lose owners through periods. One test period looked promising. Yet on a fresh, untouched test period, the signal essentially disappeared, showing that something that worked last quarter isn't always a law of nature. Some of the biggest swings also come from mergers or index changes that the holdings data can't view or predict.
 So while individual habits are predictable, crowd behavior shifts.
 
-Takeaway 4: The process mattered as much as the results
-
-I tested only on future quarters the models had never seen, the same way you'd actually use them. 
-I wrote all 10 algorithms from scratch, and they matched the standard library's results. So the conclusions come from the data, not from a bug.
 
 ## AI assistance
 
