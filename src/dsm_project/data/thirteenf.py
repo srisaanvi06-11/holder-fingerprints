@@ -536,24 +536,14 @@ def _stock_features(panel: HoldingsPanel) -> pd.DataFrame:
     return stocks
 
 
-def exit_dataset(panel: HoldingsPanel) -> pd.DataFrame:
-    """Create the position-exit classification table.
+def _exit_feature_table(panel: HoldingsPanel) -> pd.DataFrame:
+    """Every position with its quarter-``t`` features and next-quarter shares.
 
-    One row per position (fund ``f``, stock ``s``, quarter ``t``) such that
-
-    * ``f`` files at ``t + 1`` (otherwise the outcome is unobserved),
-    * ``s`` has at least one holder among *all* filers at ``t + 1``
-      (otherwise the exit is forced by a delisting, merger, or CUSIP change),
-    * a previous quarter ``t - 1`` exists so that history features are defined.
-
-    The label ``exit`` is 1 when ``f`` reports no shares of ``s`` at ``t + 1``.
-    Every feature uses information available at the quarter-``t`` filing
-    deadline; see :data:`EXIT_FEATURES`.
+    Shared by :func:`exit_dataset` (labeled history) and
+    :func:`exit_scoring_frame` (unlabeled positions to score).
     """
 
     positions = panel.positions.copy()
-    periods = panel.periods
-    period_set = set(periods)
     key = ["cik", "cusip"]
 
     totals = positions.groupby(["cik", "period"])["value"].transform("sum")
@@ -590,7 +580,6 @@ def exit_dataset(panel: HoldingsPanel) -> pd.DataFrame:
     data["tenure"] = data.groupby([*key, run_id]).cumcount() + 1.0
 
     # Fund-level history: share of last quarter's positions that were exited.
-    fund_files = panel.fund_quarters[["cik", "period"]].assign(files=True)
     prev_positions = held.assign(period=held["period"] + 1)
     prev_positions = prev_positions.merge(
         held[["cik", "period", "cusip"]].assign(still=True),
@@ -623,6 +612,28 @@ def exit_dataset(panel: HoldingsPanel) -> pd.DataFrame:
     ]
     data = data.merge(stocks, on=["cusip", "period"], how="left")
 
+    return data
+
+
+def exit_dataset(panel: HoldingsPanel) -> pd.DataFrame:
+    """Create the position-exit classification table.
+
+    One row per position (fund ``f``, stock ``s``, quarter ``t``) such that
+
+    * ``f`` files at ``t + 1`` (otherwise the outcome is unobserved),
+    * ``s`` has at least one holder among *all* filers at ``t + 1``
+      (otherwise the exit is forced by a delisting, merger, or CUSIP change),
+    * a previous quarter ``t - 1`` exists so that history features are defined.
+
+    The label ``exit`` is 1 when ``f`` reports no shares of ``s`` at ``t + 1``.
+    Every feature uses information available at the quarter-``t`` filing
+    deadline; see :data:`EXIT_FEATURES`.
+    """
+
+    data = _exit_feature_table(panel)
+    period_set = set(panel.periods)
+    fund_files = panel.fund_quarters[["cik", "period"]].assign(files=True)
+
     # Outcome observability.
     files_next = fund_files.assign(period=fund_files["period"] - 1).rename(
         columns={"files": "fund_files_next"}
@@ -645,6 +656,62 @@ def exit_dataset(panel: HoldingsPanel) -> pd.DataFrame:
     data["exit"] = data["shares_next"].isna().astype(int)
     columns = ["cik", "cusip", "period", *EXIT_FEATURES, "exit"]
     data = data[columns].dropna().sort_values(["period", "cik", "cusip"])
+    return data.reset_index(drop=True)
+
+
+def exit_feature_frame(panel: HoldingsPanel) -> pd.DataFrame:
+    """Every position with complete exit features, labeled or not.
+
+    The production view of :func:`exit_dataset`: the same
+    :data:`EXIT_FEATURES`, computed from information available at the
+    quarter-``t`` filing deadline, but without requiring the quarter ``t + 1``
+    filing that defines the label. It therefore includes the most recent
+    quarter, whose exits are not yet known. Rows need a previous quarter, so
+    the first panel quarter is excluded.
+
+    Returns
+    -------
+    pandas.DataFrame
+        Columns ``cik``, ``cusip``, ``period`` and :data:`EXIT_FEATURES`.
+    """
+
+    first = panel.periods[0]
+    data = _exit_feature_table(panel)
+    columns = ["cik", "cusip", "period", *EXIT_FEATURES]
+    data = data.loc[data["period"] > first, columns].dropna()
+    return data.sort_values(["period", "cik", "cusip"]).reset_index(drop=True)
+
+
+def exit_scoring_frame(
+    panel: HoldingsPanel,
+    period: pd.Period | str | None = None,
+    features: pd.DataFrame | None = None,
+) -> pd.DataFrame:
+    """Positions to score in one quarter, with features but no outcome.
+
+    Parameters
+    ----------
+    panel
+        Processed holdings panel.
+    period
+        Quarter to score (``pd.Period`` or a string such as ``"2026Q3"``).
+        Defaults to the latest quarter in the panel.
+    features
+        Precomputed :func:`exit_feature_frame` output, to avoid recomputing it
+        when scoring several quarters.
+
+    Returns
+    -------
+    pandas.DataFrame
+        Columns ``cik``, ``cusip``, ``period`` and :data:`EXIT_FEATURES`, one row
+        per position with complete features.
+    """
+
+    target = pd.Period(period, freq="Q") if period is not None else panel.periods[-1]
+    if target - 1 not in set(panel.periods):
+        raise ValueError(f"{target} has no previous quarter in the panel")
+    frame = exit_feature_frame(panel) if features is None else features
+    data = frame[frame["period"] == target].sort_values(["cik", "cusip"])
     return data.reset_index(drop=True)
 
 
