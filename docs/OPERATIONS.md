@@ -44,8 +44,9 @@ SEC archives ──scripts/build_13f_panel.py──▶ data/processed/13f (+ man
 - **Flag threshold**: the 90th percentile of **validation**-quarter scores
   (0.163), frozen before the test quarter is scored. On the test quarter it
   flags 10.6% of positions with precision 0.35 and recall 0.42.
-- **Release**: pushing a `v*` tag runs `release.yml`, which re-runs lint and the
-  full test suite, rebuilds the artifact, and attaches
+- **Release**: publishing a GitHub release with a new `vX.Y.Z` tag runs
+  `release.yml`, which re-runs lint and the full test suite on the tagged
+  source, rebuilds the artifact, and attaches
   `exit-risk-model-vX.Y.Z.tar.gz`, the package, and `SHA256SUMS` to the GitHub
   release. Source, configuration, data provenance and model identity are all
   recoverable from the tag.

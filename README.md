@@ -118,7 +118,7 @@ docker compose up --build                                   # same service in a 
 
 - **Monitoring evidence:** [`docs/monitoring/`](docs/monitoring/exit-risk-quarterly.md) scores every quarter. The model beats the turnover rule in each quarter with known outcomes, and the 2026Q3 production batch shows no drift.
 - **Incident exercise:** a replay of the SEC's 2023 change in value units. Drift detection caught it before publication; had the batch been served, it would have wrongly added 11,424 positions to the watch list. Record in [`docs/OPERATIONS.md`](docs/OPERATIONS.md#incident-record).
-- **Release:** tag `v1.0.0` runs the full checks and attaches the model artifact and checksums to the GitHub release. Rollback means serving the previous version's artifact.
+- **Release:** publishing release `v1.0.0` runs the full checks on the tagged source and attaches the model artifact and checksums to it. Rollback means serving the previous version's artifact.
 
 ## Testing
 
