@@ -166,7 +166,7 @@ So while individual habits are predictable, crowd behavior shifts.
 
 ## AI assistance
 
-The instructor permitted AI use for this project. I used **Claude** (Anthropic) as a coding and writing assistant throughout: to set up the repository from the course template, draft the product and data documents, and write and test the data pipeline, the algorithm implementations, the notebooks, and this README. Commits that Claude helped write carry a `Co-Authored-By: Claude` trailer, so the history shows where it contributed.
+The instructor permitted AI use for this project. I used **Claude** as a coding and writing assistant throughout to set up the repository, assist with drafting product/data documents, writing/testing the data pipeline, algorithm implementations, notebooks, README. Commits that Claude helped push carry a `Co-Authored-By: Claude` trailer.
 
 ## Repository provenance
 
