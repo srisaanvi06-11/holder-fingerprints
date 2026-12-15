@@ -1,9 +1,9 @@
 # Holder Fingerprints
 
-**Machine learning on SEC Form 13F filings to determine: 
+Machine learning on SEC Form 13F filings to determine: 
 - who institutional managers really are
 - which holders are about to sell
-- whether crowding can be forecast.**
+- whether crowding can be forecast.
 
 CMOR 438 / INDE 577, Fall 2026 · Rice University · Saanvi Mukkara
 
