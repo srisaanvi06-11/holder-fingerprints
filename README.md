@@ -148,8 +148,11 @@ Takeaway 2: How you've behaved predicts what you'll do
 It's difficult to randomly predict which holdings a firm will sell, as only about 1 in 13 positions get fully dumped each quarter.
 However, the model is about 4x better than random guessing and about 2x better than the intuitively obvious rule of "firms that traded a lot before will trade a lot again."
 What drives it:
+
 Restless firms stay restless: Past trading activity was the strongest clue.
+
 Big bets are sticky: Firms rarely dump their largest positions.
+
 New positions are fragile: Something bought last quarter is far more likely to be dropped than something held for years. 
 
 Takeaway 3: You can't easily predict the crowd
