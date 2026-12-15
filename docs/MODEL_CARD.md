@@ -9,8 +9,12 @@
   with SHA-256 digests in `data/processed/13f/manifest.json`
 - Features: `dsm_project.data.thirteenf.EXIT_FEATURES` (12 features),
   standardized with training-sample statistics
-- Status: validated in a notebook and promoted as a ranked watch list; not yet
-  served through the API (see ADR 0002)
+- Status: promoted and served. Versioned artifact `exit-risk/v1.0.0`, built by
+  `dsm-project build-exit-artifact` and attached to the GitHub release v1.0.0,
+  reproduces the notebook's test result exactly. It is served by the FastAPI
+  service with a drift check (see `docs/OPERATIONS.md` and ADR 0003)
+- Watch-list flag: score at or above 0.163, the 90th percentile of
+  validation-quarter scores, frozen before the test quarter was scored
 
 ## Intended use
 
@@ -40,7 +44,8 @@
 | ROC AUC | 0.82 |
 | Base rate (uninformed AP) | 0.076 |
 | Turnover-rule AP | 0.134 |
-| Top-10% flag | precision ≈ 0.34, recall ≈ 0.44 |
+| Top-10% flag (test-quarter cutoff, notebook) | precision ≈ 0.34, recall ≈ 0.44 |
+| Frozen validation cutoff (served flag) | 10.6% flagged, precision 0.35, recall 0.42 |
 | AP by fund size | small 0.31, mid 0.33, large 0.23 |
 | AP, new vs. established positions | 0.42 vs. 0.19 |
 
@@ -52,6 +57,10 @@ section 8).
 - Weakest for large funds and established positions.
 - Cannot see causes outside holdings (redemptions, mandate or staff changes).
 - Trained on 2025 behavior; regime shifts in turnover would degrade it.
-  Monitor quarterly: test-quarter average precision against the turnover
-  rule, and drift in the `fund_turnover_prev` distribution.
+  Monitored quarterly (`scripts/monitor_exit_model.py`): input drift on every
+  feature, and, once outcomes are known, average precision against the
+  turnover rule. The 2026Q3 production batch is within normal variation.
+- `tenure` is left-censored at the first panel quarter and now exceeds its
+  training range; this is accepted drift, and tenure should be capped at the
+  next retrain (see `docs/OPERATIONS.md`).
 - Data are up to 45 days stale when scored.

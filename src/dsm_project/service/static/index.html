@@ -3,29 +3,51 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>DSM Project Demonstration</title>
+    <title>Holder Fingerprints: exit-risk watch list</title>
     <style>
       :root { color-scheme: light; font-family: system-ui, sans-serif; }
       body { margin: 0; background: #f4f7fa; color: #18212b; }
-      main { max-width: 760px; margin: 4rem auto; padding: 2rem; background: white; border-radius: 12px; box-shadow: 0 8px 30px #00205b1a; }
-      h1 { color: #00205b; }
-      textarea { box-sizing: border-box; width: 100%; min-height: 8rem; font-family: monospace; }
-      button { margin-top: 1rem; padding: .7rem 1rem; background: #00205b; color: white; border: 0; border-radius: 6px; cursor: pointer; }
-      pre { overflow-x: auto; background: #eef2f5; padding: 1rem; }
+      main { max-width: 860px; margin: 3rem auto; padding: 2rem; background: white; border-radius: 12px; box-shadow: 0 8px 30px #00205b1a; }
+      h1 { color: #00205b; margin-top: 0; }
+      .identity { background: #eef2f5; padding: .8rem 1rem; border-radius: 8px; font-size: .92rem; }
+      textarea { box-sizing: border-box; width: 100%; min-height: 7rem; font-family: monospace; font-size: .85rem; }
+      button { margin: 1rem .5rem 0 0; padding: .6rem 1rem; background: #00205b; color: white; border: 0; border-radius: 6px; cursor: pointer; }
+      button.secondary { background: #5a6b7d; }
+      table { border-collapse: collapse; width: 100%; margin-top: 1rem; font-size: .9rem; }
+      th, td { border-bottom: 1px solid #dde3ea; padding: .4rem .5rem; text-align: right; }
+      th:first-child, td:first-child { text-align: left; }
+      .flag { color: #b3261e; font-weight: 600; }
+      .note { color: #5a6b7d; font-size: .85rem; }
     </style>
   </head>
   <body>
     <main>
-      <h1>DSM Project Demonstration</h1>
-      <p>This minimal client proves that the browser, API, and model artifact are connected. Replace it with an interface designed around your users.</p>
-      <label for="rows">Rows in documented model feature order</label>
-      <textarea id="rows">[[14.23, 1.71, 2.43, 15.6, 127, 2.8, 3.06, 0.28, 2.29, 5.64, 1.04, 3.92, 1065]]</textarea>
-      <button id="predict">Request prediction</button>
-      <pre id="result">No request sent.</pre>
+      <h1>Exit-risk watch list</h1>
+      <p>For investor-relations and shareholder-advisory analysts: score 13F positions by the probability that the holder fully exits by the next quarter end, and flag the riskiest decile for review.</p>
+      <div class="identity" id="identity">Loading model identity…</div>
+      <p><label for="rows">Positions: one row per position, raw features in the order <code id="features"></code></label></p>
+      <textarea id="rows">[]</textarea>
+      <button id="example" class="secondary">Load example positions</button>
+      <button id="predict">Score positions</button>
+      <div id="result"></div>
+      <p class="note">Scores are associations learned from public filings, not knowledge of a manager's intentions. Do not use them for automated trading or to act on individual managers without human review.</p>
     </main>
     <script>
+      let metadata = null;
+      const show = (html) => { document.querySelector("#result").innerHTML = html; };
+      (async () => {
+        metadata = await (await fetch("/model")).json();
+        const ev = metadata.evaluation || {};
+        document.querySelector("#features").textContent = (metadata.feature_names || []).join(", ");
+        document.querySelector("#identity").textContent =
+          `Model ${metadata.model_name} v${metadata.version || "unversioned"}` +
+          (ev.test_average_precision ? ` · test average precision ${ev.test_average_precision.toFixed(3)} (base rate ${ev.test_base_rate.toFixed(3)}) on ${ev.test_quarter}` : "") +
+          (metadata.flag_threshold ? ` · flag threshold ${metadata.flag_threshold.toFixed(3)}` : "");
+      })();
+      document.querySelector("#example").addEventListener("click", () => {
+        document.querySelector("#rows").value = JSON.stringify(metadata?.example_rows || [], null, 0);
+      });
       document.querySelector("#predict").addEventListener("click", async () => {
-        const output = document.querySelector("#result");
         try {
           const rows = JSON.parse(document.querySelector("#rows").value);
           const response = await fetch("/predict", {
@@ -33,9 +55,16 @@
             headers: { "content-type": "application/json" },
             body: JSON.stringify({ rows })
           });
-          output.textContent = JSON.stringify(await response.json(), null, 2);
+          const body = await response.json();
+          if (!response.ok) { show(`<pre>${JSON.stringify(body, null, 2)}</pre>`); return; }
+          const lines = body.predictions.map((p, i) => {
+            const flagged = body.flagged && body.flagged[i];
+            return `<tr><td>position ${i + 1}</td><td>${(100 * p).toFixed(1)}%</td><td class="${flagged ? "flag" : ""}">${flagged ? "review" : "—"}</td></tr>`;
+          }).join("");
+          show(`<table><tr><th>Row</th><th>Exit probability</th><th>Watch list</th></tr>${lines}</table>` +
+               `<p class="note">Request ${body.request_id} · ${body.model_name} v${body.model_version}</p>`);
         } catch (error) {
-          output.textContent = String(error);
+          show(`<pre>${String(error)}</pre>`);
         }
       });
     </script>

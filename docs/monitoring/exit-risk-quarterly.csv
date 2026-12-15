@@ -1,0 +1,8 @@
+quarter,role,positions_scored,mean_score,share_flagged,drift_status,drift_alerts,max_psi_feature,max_psi,max_psi_alert_level,exit_rate,model_ap,turnover_rule_ap,flag_precision,flag_recall
+2025Q1,training,134595,0.0825,0.1426,ok,none,stock_breadth_change_prev,0.0847,0.25,0.0819,0.3737,0.186,0.3315,0.5784
+2025Q2,training,133592,0.0715,0.1262,ok,none,stock_value_momentum,0.7286,4.0949,0.0707,0.3566,0.1701,0.3097,0.5514
+2025Q3,training,130311,0.0627,0.103,ok,none,fund_turnover_prev,0.064,0.25,0.0626,0.3123,0.1223,0.3146,0.4705
+2025Q4,training,117308,0.0673,0.1115,ok,none,stock_value_momentum,1.9514,4.0949,0.0745,0.4256,0.1583,0.3817,0.5705
+2026Q1,validation,118965,0.0654,0.1019,warn,none,stock_value_momentum,3.4542,4.0949,0.076,0.2587,0.1259,0.2945,0.3882
+2026Q2,test,130099,0.0645,0.1059,warn,none,stock_breadth_change_prev,0.1262,0.25,0.0776,0.3051,0.1359,0.3505,0.4348
+2026Q3,production,113464,0.0658,0.1118,ok,none,stock_value_momentum,1.6579,4.0949,,,,,

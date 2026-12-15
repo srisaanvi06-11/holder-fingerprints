@@ -1,0 +1,63 @@
+{
+  "artifact_version": "1.0.0",
+  "corrupted": {
+    "drift_alerts": [
+      "log_value",
+      "log_fund_value"
+    ],
+    "drift_status": "alert",
+    "mean_score": 0.1168577972396531,
+    "mean_shift_sd": {
+      "log_fund_value": -3.066,
+      "log_value": -2.383
+    },
+    "psi": {
+      "log_fund_value": 7.4904,
+      "log_value": 5.2791
+    },
+    "share_flagged": 0.20761651272650355
+  },
+  "diagnosis": {
+    "constant_shift_per_feature": {
+      "log_fund_value": true,
+      "log_value": true
+    },
+    "estimated_unit_factor": 1000.0
+  },
+  "healthy": {
+    "drift_alerts": [],
+    "drift_status": "ok",
+    "mean_score": 0.0658211152436015,
+    "mean_shift_sd": {
+      "log_fund_value": 0.126,
+      "log_value": 0.04
+    },
+    "psi": {
+      "log_fund_value": 0.0335,
+      "log_value": 0.0027
+    },
+    "share_flagged": 0.11180638792921102
+  },
+  "impact_if_served": {
+    "mean_abs_score_change": 0.05456677682789255,
+    "wrongly_added_to_watch_list": 11424,
+    "wrongly_dropped_from_watch_list": 553
+  },
+  "positions": 113464,
+  "quarter": "2026Q3",
+  "repaired": {
+    "drift_alerts": [],
+    "drift_status": "ok",
+    "mean_score": 0.0658211152436015,
+    "mean_shift_sd": {
+      "log_fund_value": 0.126,
+      "log_value": 0.04
+    },
+    "psi": {
+      "log_fund_value": 0.0335,
+      "log_value": 0.0027
+    },
+    "share_flagged": 0.11180638792921102
+  },
+  "repaired_matches_healthy": true
+}

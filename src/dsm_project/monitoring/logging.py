@@ -7,6 +7,21 @@ import logging
 from datetime import UTC, datetime
 from typing import Any
 
+LOGGED_FIELDS = (
+    "request_id",
+    "endpoint",
+    "model_name",
+    "artifact_version",
+    "row_count",
+    "latency_ms",
+    "mean_score",
+    "flagged_count",
+    "drift_status",
+    "drift_alerts",
+)
+"""Structured fields copied from ``extra=`` into each JSON line. Request
+payloads (holdings) are never logged, only counts and summaries."""
+
 
 class JSONFormatter(logging.Formatter):
     """Serialize standard log records without exposing request payloads."""
@@ -18,7 +33,7 @@ class JSONFormatter(logging.Formatter):
             "logger": record.name,
             "message": record.getMessage(),
         }
-        for field in ("request_id", "model_name", "artifact_version", "row_count"):
+        for field in LOGGED_FIELDS:
             if hasattr(record, field):
                 document[field] = getattr(record, field)
         return json.dumps(document, sort_keys=True)

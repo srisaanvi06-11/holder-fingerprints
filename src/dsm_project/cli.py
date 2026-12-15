@@ -57,6 +57,17 @@ def build_parser() -> argparse.ArgumentParser:
     train = commands.add_parser("train-example", help="write an example model bundle")
     train.add_argument("--model", default="logistic_regression")
     train.add_argument("--output", default="artifacts/example-classifier")
+    build = commands.add_parser(
+        "build-exit-artifact", help="refit the promoted exit model as an artifact"
+    )
+    build.add_argument("--version", required=True, help="artifact version, e.g. 1.0.0")
+    build.add_argument("--panel", default="data/processed/13f")
+    build.add_argument("--output", help="default: artifacts/exit-risk/v<version>")
+    monitor = commands.add_parser(
+        "monitor", help="quarterly drift and delayed-outcome report for an artifact"
+    )
+    monitor.add_argument("--artifact", required=True)
+    monitor.add_argument("--panel", default="data/processed/13f")
     serve = commands.add_parser("serve", help="serve an approved model bundle")
     serve.add_argument("--artifact", default="artifacts/example-classifier")
     serve.add_argument("--host", default="127.0.0.1")
@@ -83,6 +94,33 @@ def main() -> None:
         )
         output = save_bundle(result, dataset, config, Path(arguments.output))
         print(f"Saved model bundle: {output}")
+        return
+    if arguments.command == "build-exit-artifact":
+        from dsm_project.artifacts.exit_risk import build_exit_artifact
+
+        output = arguments.output or f"artifacts/exit-risk/v{arguments.version}"
+        report = build_exit_artifact(arguments.panel, output, arguments.version)
+        evaluation = report.metadata["evaluation"]
+        print(f"Saved exit-risk artifact v{arguments.version}: {report.directory}")
+        print(
+            json.dumps(
+                {
+                    key: evaluation[key]
+                    for key in (
+                        "test_average_precision",
+                        "test_average_precision_90ci",
+                        "test_turnover_rule_average_precision",
+                    )
+                },
+                indent=2,
+            )
+        )
+        return
+    if arguments.command == "monitor":
+        from dsm_project.monitoring.quarterly import quarterly_monitoring
+
+        table = quarterly_monitoring(arguments.artifact, arguments.panel)
+        print(table.to_string(index=False))
         return
     app = create_app(arguments.artifact)
     uvicorn.run(app, host=arguments.host, port=arguments.port)
