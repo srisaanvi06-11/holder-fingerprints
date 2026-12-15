@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "src/**"
+      - "data/processed/**"
       - "configs/**"
       - "Dockerfile"
       - "compose.yaml"
@@ -33,7 +34,7 @@ jobs:
 
       - name: Wait for health contract
         run: |
-          for attempt in $(seq 1 30); do
+          for attempt in $(seq 1 60); do
             if curl --fail --silent http://127.0.0.1:8000/health; then
               exit 0
             fi
@@ -41,6 +42,13 @@ jobs:
           done
           docker logs dsm-project
           exit 1
+
+      - name: Score the example positions
+        run: |
+          curl --fail --silent http://127.0.0.1:8000/model \
+            | jq '{rows: .example_rows}' \
+            | curl --fail --silent -X POST -H "content-type: application/json" \
+                --data @- http://127.0.0.1:8000/predict
 
       - name: Preserve service logs
         if: always()
